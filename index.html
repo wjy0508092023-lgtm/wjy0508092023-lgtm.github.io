@@ -53482,10 +53482,10 @@ const WORLDS = [
 
 /* 每个世界拆成的前后分层（同一坐标系，按 z 前后错开 → 真正的前后排布） */
 const LAYER_ORDER = [
-  ['rune','-',    0.00, .86],
-  ['halo','-',    0.56, .92],
+  ['rune','-',    0.00, .42],
+  ['halo','-',    0.56, .28],
   ['photo','-',   0.36, 1.00],
-  ['motes','-',   1.22, .90]
+  ['motes','-',   1.22, .60]
 ];
 /* 每章实际存在的层（文件编号见 element_layers / layer_tex） */
 const WORLD_LAYERS = {
@@ -53501,6 +53501,26 @@ const WORLD_TWEAK = {
   cross: { dx:1.05, haloOp:0.60 },
   hourglass: { haloOp:0.80 }
 };
+const WORLD_FIT = {
+  home:      { cx:0.600, wheel:{ u:0.630, v:0.792, rx:0.335, ry:0.132 } },
+  tarot:     { cx:0.520, wheel:{ u:0.500, v:0.866, rx:0.340, ry:0.120 } },
+  harp:      { cx:0.500, wheel:{ u:0.500, v:0.765, rx:0.365, ry:0.140 } },
+  hourglass: { cx:0.490, wheel:{ u:0.490, v:0.745, rx:0.285, ry:0.142 } },
+  cross:     { cx:0.360, wheel:{ u:0.330, v:0.775, rx:0.300, ry:0.125 } },
+  web:       { cx:0.500, wheel:{ u:0.500, v:0.810, rx:0.390, ry:0.135 } }
+};
+const FIT = { s: 2.3 };
+function refreshFit(){
+  const a = window.innerWidth / Math.max(1, window.innerHeight);
+  const d0 = (PIVOT.z + Math.cos(0.08) * BASE_R) + CAR_R;
+  const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * d0;
+  FIT.s = Math.max(halfH / (PLANE_H / 2), (halfH * a) / (PLANE_W / 2)) * 1.03;
+  universe.forEach(u=>{
+    const wf = WORLD_FIT[WORLDS[u.idx].key] || { cx:0.5 };
+    u.flip.scale.setScalar(FIT.s);
+    u.flip.position.set(0.47 - (wf.cx - 0.5) * PLANE_W * FIT.s, 0.30, 0);
+  });
+}
 const LAYER_FILES = [];
 Object.keys(WORLD_LAYERS).forEach(k=>Object.values(WORLD_LAYERS[k]).forEach(n=>{
   const f = n === 'photo' ? `assets/photos/${k}.webp` : `assets/layers/${k}-${n}.webp`;
@@ -53711,8 +53731,8 @@ const crystals = [];
   const mat = new THREE.MeshStandardMaterial({ color:0x7c62f0, emissive:0x4b32c8, emissiveIntensity:0.55, roughness:0.32, metalness:0.35, flatShading:true });
   const matB = new THREE.MeshStandardMaterial({ color:0xa993ff, emissive:0x5d43d8, emissiveIntensity:0.5, roughness:0.26, metalness:0.45, flatShading:true });
   for(let i=0;i<30;i++){
-    const a = (i/30)*Math.PI*2 + (Math.random()-0.5)*0.2;
-    const r = 3.6 + Math.random()*5.4;
+    const a = ((i + 0.5)/30 - 0.5) * Math.PI * 0.84 + (Math.random()-0.5)*0.08;
+    const r = 4.2 + Math.random()*4.4;
     const m = new THREE.Mesh(i%3===0?geoB:geoA, i%3===0?matB:mat);
     const s = 0.5 + Math.random()*0.95;
     m.scale.setScalar(s);
@@ -53732,7 +53752,7 @@ const warmLight = new THREE.PointLight(0xffd08a, 30, 30, 1.6); warmLight.positio
 /* ============================================================
    4. 星盘地面舞台：铺满画面下半部的大圆盘 + 旋转光弧
 ============================================================ */
-const stageGroup = new THREE.Group(); stageGroup.position.set(0.1, -0.72, -4.6); scene.add(stageGroup);
+const stageGroup = new THREE.Group(); stageGroup.position.set(0.1, -0.72, -4.6); stageGroup.visible = false; scene.add(stageGroup);
 let stageArc = null;
 
 function makeStageTexture(){
@@ -53793,10 +53813,10 @@ const foreGroup = new THREE.Group(); camera.add(foreGroup);
 const foreRings = [];
 (function buildForeRings(){
   const specs = [
-    { r:3.35, tube:0.020, color:0xeef0ff, op:0.55, arc:Math.PI*1.65, pos:[0.15,0.05,-2.9], rot:[1.16,0.22,0.25], sp:0.11 },
-    { r:4.3,  tube:0.014, color:0xc9b8ff, op:0.42, arc:Math.PI*1.35, pos:[-0.3,-0.15,-3.6], rot:[1.34,-0.28,-0.22], sp:-0.08 },
-    { r:2.55, tube:0.012, color:0xf3d9a4, op:0.50, arc:Math.PI*1.15, pos:[0.5,-0.1,-1.9], rot:[1.02,0.5,0.42], sp:0.16 },
-    { r:5.6,  tube:0.010, color:0xdfe6ff, op:0.30, arc:Math.PI*0.9, pos:[0.0,0.3,-4.8], rot:[1.42,0.1,-0.1], sp:-0.05 }
+    { r:3.35, tube:0.016, color:0xeef0ff, op:0.40, arc:Math.PI*1.65, pos:[0.15,0.05,-2.9], rot:[1.16,0.22,0.25], sp:0.11 },
+    { r:4.3,  tube:0.012, color:0xc9b8ff, op:0.28, arc:Math.PI*1.35, pos:[-0.3,-0.15,-3.6], rot:[1.34,-0.28,-0.22], sp:-0.08 },
+    { r:2.55, tube:0.010, color:0xf3d9a4, op:0.34, arc:Math.PI*1.15, pos:[0.5,-0.1,-1.9], rot:[1.02,0.5,0.42], sp:0.16 },
+    { r:5.6,  tube:0.009, color:0xdfe6ff, op:0.20, arc:Math.PI*0.9, pos:[0.0,0.3,-4.8], rot:[1.42,0.1,-0.1], sp:-0.05 }
   ];
   specs.forEach((s,i)=>{
     const m = new THREE.Mesh(new THREE.TorusGeometry(s.r, s.tube, 8, 220, s.arc),
@@ -53820,6 +53840,52 @@ const carousel = new THREE.Group(); scene.add(carousel);
 const universe = [];             // 每章：{ key, group, flip, mats:{role:[{mat, base}]}, rings:[], layers:[] }
 const layerGeo = new THREE.PlaneGeometry(PLANE_W, PLANE_H, 1, 1);
 
+function makeWheelTex(kind){
+  const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+  g.translate(512,512);
+  if(kind === 'a'){
+    // 外圈：粗虚线弧环
+    g.strokeStyle = 'rgba(176,126,255,.95)'; g.lineWidth = 16; g.setLineDash([120,52]);
+    g.beginPath(); g.arc(0,0,430,0,Math.PI*2); g.stroke();
+    g.strokeStyle = 'rgba(140,92,255,.70)'; g.lineWidth = 7; g.setLineDash([30,34]);
+    g.beginPath(); g.arc(0,0,352,0,Math.PI*2); g.stroke();
+    g.setLineDash([]);
+    // 三道扫掠亮弧
+    [[486,0.20,0.75,14],[486,2.40,0.50,14],[300,1.05,0.70,9]].forEach(([r,a0,sp,w])=>{
+      g.beginPath(); g.arc(0,0,r,a0,a0+sp); g.strokeStyle='rgba(214,190,255,.95)'; g.lineWidth=w; g.lineCap='round'; g.stroke();
+    });
+  } else {
+    // 刻度环
+    g.strokeStyle = 'rgba(190,150,255,.85)'; g.lineWidth = 6;
+    g.beginPath(); g.arc(0,0,498,0,Math.PI*2); g.stroke();
+    for(let i=0;i<72;i++){
+      const a = i/72*Math.PI*2, l = i%6===0 ? 40 : 16;
+      g.beginPath(); g.moveTo(Math.cos(a)*478, Math.sin(a)*478);
+      g.lineTo(Math.cos(a)*(478-l), Math.sin(a)*(478-l));
+      g.strokeStyle = i%6===0 ? 'rgba(232,210,255,.95)' : 'rgba(168,124,255,.7)';
+      g.lineWidth = i%6===0 ? 9 : 5; g.stroke();
+    }
+    // 内圈弧段
+    g.setLineDash([]);
+    [[246,0.0,1.25,10],[246,Math.PI,1.25,10]].forEach(([r,a0,sp,w])=>{
+      g.beginPath(); g.arc(0,0,r,a0,a0+sp); g.strokeStyle='rgba(200,160,255,.85)'; g.lineWidth=w; g.lineCap='round'; g.stroke();
+    });
+    g.strokeStyle = 'rgba(150,100,255,.6)'; g.lineWidth = 6; g.setLineDash([70,46]);
+    g.beginPath(); g.arc(0,0,190,0,Math.PI*2); g.stroke(); g.setLineDash([]);
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function makeWheelGlowTex(){
+
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(256,256,10,256,256,256);
+  gr.addColorStop(0,'rgba(150,100,255,.40)'); gr.addColorStop(.5,'rgba(110,70,240,.20)');
+  gr.addColorStop(.82,'rgba(80,45,200,.06)'); gr.addColorStop(1,'rgba(60,30,160,0)');
+  g.fillStyle = gr; g.fillRect(0,0,512,512);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const wheelTexA = makeWheelTex('a'), wheelTexB = makeWheelTex('b'), wheelGlowTex = makeWheelGlowTex();
+
 function buildWorld(i){
   const w = WORLDS[i], key = w.key, a = i * STEP;
   const group = new THREE.Group();
@@ -53828,11 +53894,9 @@ function buildWorld(i){
   carousel.add(group);
   const tw = WORLD_TWEAK[key] || {};
   const flip = new THREE.Group(); group.add(flip);
-  if(tw.dx) flip.position.x = tw.dx;
-  if(tw.s) flip.scale.setScalar(tw.s);
 
   const def = WORLD_LAYERS[key];
-  const entry = { key, group, flip, mats:{}, rings:[], layers:[], fade:1, tw };
+  const entry = { idx:i, key, group, flip, mats:{}, rings:[], layers:[], fade:1, tw };
 
   /* 远景背景层（home 有专门背景层） */
   if(def.bg){
@@ -53855,9 +53919,9 @@ function buildWorld(i){
 
   /* 3D 环绕光环：绕主体真实前后穿插（后面的会被主体挡住，前面的压在主体之上） */
   const ringSpecs = [
-    { r:3.05, t:0.018, color:0xeef0ff, op:0.75, z:0.34, rx:1.22, ry:0.25, sp: 0.16 },
-    { r:3.85, t:0.014, color:0xf3d9a4, op:0.55, z:1.05, rx:1.02, ry:-0.35, sp:-0.11 },
-    { r:2.35, t:0.012, color:0xd6c8ff, op:0.6, z:0.92, rx:1.38, ry:0.55, sp: 0.21 }
+    { r:1.55, t:0.012, color:0xeef0ff, op:0.50, z:0.34, rx:1.22, ry:0.25, sp: 0.16 },
+    { r:1.95, t:0.010, color:0xf3d9a4, op:0.38, z:1.05, rx:1.02, ry:-0.35, sp:-0.11 },
+    { r:1.20, t:0.009, color:0xd6c8ff, op:0.42, z:0.92, rx:1.38, ry:0.55, sp: 0.21 }
   ];
   ringSpecs.forEach((s,ri)=>{
     const mesh = new THREE.Mesh(new THREE.TorusGeometry(s.r, s.t, 8, 200),
@@ -53866,6 +53930,29 @@ function buildWorld(i){
     flip.add(mesh);
     entry.rings.push({ mesh, baseRot:[s.rx, s.ry, ri*1.3], sp:s.sp, z:s.z });
   });
+
+  /* 底座轮盘上的紫色星环：贴在原画底座轮盘位置，随手势与点击发光旋转 */
+  const wf = WORLD_FIT[key];
+  if(wf && wf.wheel){
+    const wh = wf.wheel;
+    const wr = wh.rx * PLANE_W;
+    const squash = (wh.ry * PLANE_H) / wr;
+    const wheelG = new THREE.Group();
+    wheelG.position.set((wh.u - 0.5) * PLANE_W, (0.5 - wh.v) * PLANE_H, 0.44);
+    const squashG = new THREE.Group(); squashG.scale.set(1, squash, 1); wheelG.add(squashG);
+    const glowM = new THREE.Mesh(new THREE.PlaneGeometry(wr * 2.6, wr * 2.6),
+      new THREE.MeshBasicMaterial({ map:wheelGlowTex, color:0x8659ff, transparent:true, opacity:.42, blending:THREE.AdditiveBlending, depthWrite:false, fog:false }));
+    squashG.add(glowM);
+    const spinG = new THREE.Group(); squashG.add(spinG);
+    const discA = new THREE.Mesh(new THREE.CircleGeometry(wr, 96),
+      new THREE.MeshBasicMaterial({ map:wheelTexA, color:0xbf98ff, transparent:true, opacity:.95, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide }));
+    const discB = new THREE.Mesh(new THREE.CircleGeometry(wr, 96),
+      new THREE.MeshBasicMaterial({ map:wheelTexB, color:0xa97dff, transparent:true, opacity:.65, blending:THREE.AdditiveBlending, depthWrite:false, fog:false, side:THREE.DoubleSide }));
+    discB.scale.setScalar(0.999);
+    spinG.add(discA); spinG.add(discB);
+    flip.add(wheelG);
+    entry.wheel = { glow:glowM, a:discA, b:discB, spin:spinG };
+  }
 
   universe.push(entry);
 }
@@ -54159,12 +54246,12 @@ window.addEventListener('pointermove', e=>{
   state.py = (e.clientY / window.innerHeight) * 2 - 1;
   if(!dragging) return;
   const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
-  state.yawT = clamp(state.yawT - dx * 0.0042, -0.95, 0.95);
-  state.pitchT = clamp(state.pitchT + dy * 0.0030, -0.10, 0.40);
+  state.yawT = clamp(state.yawT - dx * 0.0042, -0.50, 0.50);
+  state.pitchT = clamp(state.pitchT + dy * 0.0030, -0.04, 0.22);
 });
 window.addEventListener('pointerup', ()=>{ dragging = false; });
 window.addEventListener('wheel', e=>{
-  state.zoomT = clamp(state.zoomT + e.deltaY * 0.0007, 0.72, 1.30);
+  state.zoomT = clamp(state.zoomT + e.deltaY * 0.0007, 0.70, 1.04);
 }, { passive:true });
 canvas.addEventListener('dblclick', ()=>{
   state.yawT = 0; state.zoomT = 1; state.pitchT = 0.08;
@@ -54172,6 +54259,7 @@ canvas.addEventListener('dblclick', ()=>{
 window.addEventListener('resize', ()=>{
   renderer.setSize(window.innerWidth, window.innerHeight);
   camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+  refreshFit();
 });
 
 /* ============================================================
@@ -54229,7 +54317,7 @@ function update(dt){
   state.featherBoost *= Math.exp(-dt * 2.2);
   state.subjectPop *= Math.exp(-dt * 2.6);
 
-  const R = (BASE_R * (1 - 0.45 * state.ex)) * state.zoom;
+  const R = (BASE_R * (1 - 0.22 * state.ex)) * state.zoom;
   let yaw = state.yaw + Math.sin(t * 0.20) * 0.10 + state.px * 0.07;
   let pitch = state.pitch;
   if(trans.active){
@@ -54242,7 +54330,7 @@ function update(dt){
     cy + Math.sin(pitch) * R,
     PIVOT.z + Math.cos(yaw) * Math.cos(pitch) * R
   );
-  camera.lookAt(PIVOT.x + 0.12 + state.px * 0.12, PIVOT.y + 0.20 - state.py * 0.08, -CAR_R);
+  camera.lookAt(PIVOT.x + 0.12 + state.px * 0.12, PIVOT.y + 0.20 - state.py * 0.08 - state.ex * 0.45, -CAR_R);
 
   /* 切换：整圈转盘旋转 60°，旧世界转到侧面、新世界带着分层视差转进正中 */
   if(trans.active){
@@ -54337,6 +54425,19 @@ function update(dt){
       }
     });
 
+    /* 底座紫色星环：随底座轮盘转动、呼吸发光 */
+    if(u.wheel){
+      const wl = u.wheel;
+      wl.a.rotation.z -= dt * (0.20 + spinB * 2.6) * sp;
+      wl.b.rotation.z += dt * (0.30 + spinB * 2.2) * sp;
+      const pulse = 0.84 + 0.16 * Math.sin(t * 1.5 + i);
+      wl.a.material.opacity = (0.90 * pulse + glow * 0.20 + state.subjectPop * 0.14) * u.fade;
+      wl.b.material.opacity = (0.62 * pulse + glow * 0.20 + state.subjectPop * 0.12) * u.fade;
+      wl.glow.material.opacity = (0.40 + 0.12 * Math.sin(t * 1.1 + i * 1.4) + glow * 0.26 + state.subjectPop * 0.20) * u.fade;
+      wl.spin.scale.setScalar(1 + state.subjectPop * 0.05 + glow * 0.015);
+      wl.spin.rotation.z = Math.sin(t * 0.5 + i) * 0.012;
+    }
+
     /* 3D 环绕光环：绕主体持续转动并前后穿插 */
     u.rings.forEach(R2=>{
       const r = R2.mesh;
@@ -54417,6 +54518,7 @@ updateUI(0);
 loadBar.style.width = '6%';
 Promise.all(texPromises).then(()=>{
   for(let i=0;i<WORLDS.length;i++) buildWorld(i);
+  refreshFit();
   updateUI(0);
   updateLoad();
 
