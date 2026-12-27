@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>星环秘境 · ARCANA SAGA</title>
+<link rel="preload" as="image" href="assets/scenes/home.jpg">
+<link rel="preload" as="image" href="assets/scenes/tarot.jpg">
+<link rel="preload" as="image" href="assets/scenes/harp.jpg">
+<link rel="preload" as="image" href="assets/scenes/hourglass.jpg">
+<link rel="preload" as="image" href="assets/scenes/cross.jpg">
+<link rel="preload" as="image" href="assets/scenes/web.jpg">
 <style>
 /* ============================================================
    0. 基础
@@ -273,13 +279,11 @@ body.explore.show-battle .battlebar{display:flex}
   .explore-top .pill{font-size:10px;padding:7px 9px}
 }
 </style>
-<script type="importmap">
-{
-  "imports": {
-    "three": "./assets/lib/three.module.js",
-    "three/addons/": "./assets/lib/"
-  }
-}
+<script>
+window.addEventListener('error', function(e){
+  var l = document.getElementById('ldTxt'), ld = document.getElementById('loader');
+  if(l && ld && !ld.classList.contains('done')){ l.textContent = '加载出错：' + (e.message || '资源加载失败，请刷新重试'); }
+}, true);
 </script>
 </head>
 <body>
@@ -376,7 +380,7 @@ body.explore.show-battle .battlebar{display:flex}
 <div class="toast" id="toast"></div>
 
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from './assets/lib/three.module.js';
 
 /* ============================================================
    0. 数据
@@ -476,7 +480,13 @@ function say(msg, dur=3600){
    2. 渲染器 / 场景 / 相机
 ============================================================ */
 const canvas = $('webgl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
+let renderer;
+try{
+  renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:false });
+} catch(err){
+  $('ldTxt').textContent = '当前浏览器未开启 WebGL，请用 Chrome / Edge 打开本页';
+  throw err;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1037,13 +1047,26 @@ function updateLoad(){
   loadBar.style.width = Math.round(clamp(p,0,1)*100) + '%';
   ldTxt.textContent = p < 1 ? `正在点亮六章世界 · ${Math.round(p*100)}%` : '星环已就绪 · 六章开启';
 }
-const texPromises = WORLDS.map(w => new Promise((resolve, reject)=>{
+function makeFallbackTex(){
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 394;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0,0,1024,394);
+  gr.addColorStop(0,'#120a2a'); gr.addColorStop(.5,'#2a1a5e'); gr.addColorStop(1,'#0d0720');
+  g.fillStyle = gr; g.fillRect(0,0,1024,394);
+  g.fillStyle = 'rgba(230,220,255,.6)'; g.font = '30px Georgia'; g.textAlign = 'center';
+  g.fillText('ARCANA SAGA', 512, 205);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const texPromises = WORLDS.map(w => new Promise(resolve=>{
+  let settled = false;
+  const done = tex => { if(settled) return; settled = true; loadedCount++; updateLoad(); resolve(tex); };
   texLoader.load(w.img, tex=>{
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
-    loadedCount++; updateLoad(); resolve(tex);
-  }, undefined, err=>reject(err));
+    done(tex);
+  }, undefined, ()=>done(makeFallbackTex()));
+  setTimeout(()=>{ if(!settled) done(makeFallbackTex()); }, 28000);
 }));
 
 /* ============================================================
