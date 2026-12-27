@@ -1,6 +1,3 @@
-# 奈的网站素材 · GitHub Pages
+# 星环秘境 · ARCANA SAGA
 
-吴嘉怡（奈）的个人影像作品集：AIGC 影像、实拍作品、UI 设计、项目经历与联系方式。
-
-- 纯静态站点：`index.html` + `assets/`，无构建步骤、无平台注入脚本与水印。
-- 访问地址：https://wjy0508092023-lgtm.github.io/
+游戏前端主页（六章星环物语）。旧版个人作品集已归档至 /portfolio/ 。
